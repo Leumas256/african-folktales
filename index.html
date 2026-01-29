@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>African Folktales</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1><i class="fas fa-book-open"></i> African Folktales</h1>
+            <p class="subtitle">Stories passed down through generations</p>
+            
+            <!-- Search Bar -->
+            <div class="search-container">
+                <div class="search-box">
+                    <i class="fas fa-search"></i>
+                    <input type="text" id="search-input" placeholder="Search stories by title or content...">
+                    <button id="clear-search" class="clear-btn" title="Clear search">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                <div class="search-info" id="search-info">
+                    Showing all stories
+                </div>
+            </div>
+        </header>
+
+        <main>
+            <div class="stories-container" id="stories-list">
+                <!-- Stories will be loaded here by JavaScript -->
+                <div class="loading">
+                    <i class="fas fa-spinner fa-spin"></i> Loading stories...
+                </div>
+            </div>
+        </main>
+
+        <footer>
+            <p>Made with <i class="fas fa-heart"></i> using Acode on Android</p>
+            <p class="small">Stories from Ugandan folklore</p>
+        </footer>
+    </div>
+
+    <script src="stories.js"></script>
+    <script>
+        // Main application
+        document.addEventListener('DOMContentLoaded', function() {
+            const storiesContainer = document.getElementById('stories-list');
+            const searchInput = document.getElementById('search-input');
+            const clearSearchBtn = document.getElementById('clear-search');
+            const searchInfo = document.getElementById('search-info');
+            
+            let allStories = [];
+            
+            // Initialize
+            initializeApp();
+            
+            function initializeApp() {
+                if (stories && stories.length > 0) {
+                    allStories = stories;
+                    displayStories(allStories);
+                } else {
+                    showNoStoriesMessage();
+                }
+                
+                // Set up event listeners
+                setupEventListeners();
+            }
+            
+            function displayStories(storiesToShow) {
+                if (storiesToShow.length === 0) {
+                    storiesContainer.innerHTML = `
+                        <div class="no-results">
+                            <i class="fas fa-search"></i>
+                            <h3>No stories found</h3>
+                            <p>Try different search terms</p>
+                        </div>
+                    `;
+                    searchInfo.textContent = `No results found`;
+                    return;
+                }
+                
+                let storiesHTML = '';
+                
+                storiesToShow.forEach(story => {
+                    // Calculate word count for the story
+                    const wordCount = calculateStoryWordCount(story);
+                    
+                    storiesHTML += `
+                        <a href="story.html?id=${story.id}" class="story-card">
+                            <div class="story-icon">
+                                <i class="fas fa-book"></i>
+                            </div>
+                            <div class="story-info">
+                                <h3>${story.title}</h3>
+                                <div class="story-meta">
+                                    <span class="chapter-count">
+                                        <i class="fas fa-list-ol"></i> ${story.chapters.length} chapters
+                                    </span>
+                                    <span class="word-count">
+                                        <i class="fas fa-font"></i> ${wordCount} words
+                                    </span>
+                                </div>
+                                <p class="story-excerpt">${getStoryExcerpt(story)}</p>
+                                <span class="read-btn">Read Story <i class="fas fa-arrow-right"></i></span>
+                            </div>
+                        </a>
+                    `;
+                });
+                
+                storiesContainer.innerHTML = storiesHTML;
+                searchInfo.textContent = storiesToShow.length === allStories.length 
+                    ? `Showing all ${storiesToShow.length} stories`
+                    : `Found ${storiesToShow.length} story${storiesToShow.length !== 1 ? 's' : ''}`;
+            }
+            
+            function searchStories(searchTerm) {
+                if (!searchTerm.trim()) {
+                    displayStories(allStories);
+                    clearSearchBtn.style.display = 'none';
+                    return;
+                }
+                
+                clearSearchBtn.style.display = 'flex';
+                const term = searchTerm.toLowerCase().trim();
+                
+                const filteredStories = allStories.filter(story => {
+                    // Search in title
+                    if (story.title.toLowerCase().includes(term)) return true;
+                    
+                    // Search in chapter titles
+                    const foundInChapterTitles = story.chapters.some(chapter => 
+                        chapter.title.toLowerCase().includes(term)
+                    );
+                    if (foundInChapterTitles) return true;
+                    
+                    // Search in content
+                    const foundInContent = story.chapters.some(chapter => 
+                        chapter.content.toLowerCase().includes(term)
+                    );
+                    
+                    return foundInContent;
+                });
+                
+                displayStories(filteredStories);
+            }
+            
+            function calculateStoryWordCount(story) {
+                let totalWords = 0;
+                story.chapters.forEach(chapter => {
+                    const words = chapter.content.split(/\s+/).filter(word => word.length > 0);
+                    totalWords += words.length;
+                });
+                return totalWords;
+            }
+            
+            function getStoryExcerpt(story) {
+                // Get first 100 characters from first chapter
+                if (story.chapters.length > 0 && story.chapters[0].content) {
+                    const firstChapterContent = story.chapters[0].content;
+                    let excerpt = firstChapterContent.replace(/\n/g, ' ').substring(0, 150);
+                    if (firstChapterContent.length > 150) {
+                        excerpt += '...';
+                    }
+                    return excerpt;
+                }
+                return 'Click to read this story...';
+            }
+            
+            function setupEventListeners() {
+                // Search input event
+                searchInput.addEventListener('input', function() {
+                    searchStories(this.value);
+                });
+                
+                // Clear search button
+                clearSearchBtn.addEventListener('click', function() {
+                    searchInput.value = '';
+                    searchStories('');
+                    this.style.display = 'none';
+                    searchInput.focus();
+                });
+                
+                // Enter key to search
+                searchInput.addEventListener('keypress', function(e) {
+                    if (e.key === 'Enter') {
+                        searchStories(this.value);
+                    }
+                });
+            }
+            
+            function showNoStoriesMessage() {
+                storiesContainer.innerHTML = `
+                    <div class="no-stories">
+                        <i class="fas fa-book"></i>
+                        <h3>No stories available</h3>
+                        <p>Check your stories.js file</p>
+                    </div>
+                `;
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reading Story</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* Additional styles for story reading */
+        .story-header {
+            text-align: left;
+            margin-bottom: 20px;
+        }
+        
+        .back-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            color: #3498db;
+            text-decoration: none;
+            font-weight: bold;
+            margin-bottom: 15px;
+            padding: 10px 15px;
+            background: white;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+            border: 2px solid #3498db;
+        }
+        
+        .back-btn:hover {
+            background: #3498db;
+            color: white;
+        }
+        
+        .chapter-nav {
+            display: flex;
+            gap: 10px;
+            margin: 20px 0;
+            flex-wrap: wrap;
+        }
+        
+        .chapter-btn {
+            padding: 8px 15px;
+            background: #ecf0f1;
+            border: none;
+            border-radius: 20px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+        
+        .chapter-btn:hover {
+            background: #3498db;
+            color: white;
+        }
+        
+        .chapter-btn.active {
+            background: #e74c3c;
+            color: white;
+        }
+        
+        .story-content {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+            margin-bottom: 30px;
+        }
+        
+        .chapter-title {
+            color: #2c3e50;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #ecf0f1;
+        }
+        
+        .chapter-text {
+            line-height: 1.8;
+            font-size: 1.1em;
+            color: #2c3e50;
+            white-space: pre-line;
+            margin-bottom: 30px;
+        }
+        
+        .chapter-text p {
+            margin-bottom: 20px;
+        }
+        
+        .nav-controls {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 2px solid #ecf0f1;
+        }
+        
+        .nav-button {
+            padding: 12px 25px;
+            background: #3498db;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: all 0.3s ease;
+        }
+        
+        .nav-button:hover:not(:disabled) {
+            background: #2980b9;
+            transform: translateY(-2px);
+        }
+        
+        .nav-button:disabled {
+            background: #bdc3c7;
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
+        
+        .chapter-info {
+            text-align: center;
+            color: #7f8c8d;
+            font-weight: bold;
+            padding: 10px;
+        }
+        
+        .error {
+            text-align: center;
+            padding: 50px 20px;
+            color: #e74c3c;
+        }
+        
+        .error i {
+            font-size: 3em;
+            margin-bottom: 20px;
+        }
+        
+        .btn {
+            display: inline-block;
+            padding: 12px 25px;
+            background: #3498db;
+            color: white;
+            text-decoration: none;
+            border-radius: 8px;
+            font-weight: bold;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header class="story-header">
+            <a href="index.html" class="back-btn">
+                <i class="fas fa-arrow-left"></i> Back to Stories
+            </a>
+            <h1 id="story-title">Loading Story...</h1>
+            <div class="chapter-nav" id="chapter-nav">
+                <!-- Chapters will be loaded here -->
+            </div>
+        </header>
+
+        <main class="story-content">
+            <h2 class="chapter-title" id="chapter-title">Chapter 1</h2>
+            <div class="chapter-text" id="story-content">
+                Loading content...
+            </div>
+            
+            <div class="nav-controls">
+                <button id="prev-btn" class="nav-button" disabled>
+                    <i class="fas fa-chevron-left"></i> Previous Chapter
+                </button>
+                
+                <div class="chapter-info" id="chapter-info">
+                    Chapter 1 of 1
+                </div>
+                
+                <button id="next-btn" class="nav-button">
+                    Next Chapter <i class="fas fa-chevron-right"></i>
+                </button>
+            </div>
+        </main>
+
+        <footer>
+            <p>African Folktales Reader</p>
+        </footer>
+    </div>
+
+    <script src="stories.js"></script>
+    <script>
+        // Get story ID from URL
+        function getStoryIdFromURL() {
+            const urlParams = new URLSearchParams(window.location.search);
+            return urlParams.get('id');
+        }
+        
+        // Main story reading functionality
+        document.addEventListener('DOMContentLoaded', function() {
+            const storyId = getStoryIdFromURL();
+            let currentStory = null;
+            let currentChapterIndex = 0;
+            
+            // DOM elements
+            const storyTitle = document.getElementById('story-title');
+            const chapterTitle = document.getElementById('chapter-title');
+            const storyContent = document.getElementById('story-content');
+            const chapterInfo = document.getElementById('chapter-info');
+            const prevBtn = document.getElementById('prev-btn');
+            const nextBtn = document.getElementById('next-btn');
+            const chapterNav = document.getElementById('chapter-nav');
+            
+            // Find the story
+            if (storyId && stories && stories.length > 0) {
+                currentStory = stories.find(story => story.id === storyId);
+            }
+            
+            if (!currentStory) {
+                showError('Story not found');
+                return;
+            }
+            
+            // Initialize story
+            initializeStory();
+            
+            // Button event listeners
+            prevBtn.addEventListener('click', goToPreviousChapter);
+            nextBtn.addEventListener('click', goToNextChapter);
+            
+            function initializeStory() {
+                // Set page title and header
+                document.title = currentStory.title + ' - African Folktales';
+                storyTitle.textContent = currentStory.title;
+                
+                // Create chapter navigation
+                createChapterNavigation();
+                
+                // Load first chapter
+                loadChapter(currentChapterIndex);
+            }
+            
+            function createChapterNavigation() {
+                let navHTML = '';
+                currentStory.chapters.forEach((chapter, index) => {
+                    navHTML += `
+                        <button class="chapter-btn ${index === 0 ? 'active' : ''}" 
+                                data-chapter="${index}">
+                            Ch. ${chapter.chapter}
+                        </button>
+                    `;
+                });
+                
+                chapterNav.innerHTML = navHTML;
+                
+                // Add click events to chapter buttons
+                document.querySelectorAll('.chapter-btn').forEach(btn => {
+                    btn.addEventListener('click', function() {
+                        const chapterIndex = parseInt(this.getAttribute('data-chapter'));
+                        goToChapter(chapterIndex);
+                    });
+                });
+            }
+            
+            function loadChapter(chapterIndex) {
+                const chapter = currentStory.chapters[chapterIndex];
+                
+                // Update content
+                chapterTitle.textContent = `Chapter ${chapter.chapter}: ${chapter.title}`;
+                storyContent.textContent = chapter.content;
+                
+                // Update chapter info
+                chapterInfo.textContent = `Chapter ${chapterIndex + 1} of ${currentStory.chapters.length}`;
+                
+                // Update navigation buttons
+                updateNavigationButtons();
+                
+                // Update active chapter button
+                updateActiveChapterButton(chapterIndex);
+                
+                // Scroll to top
+                window.scrollTo(0, 0);
+            }
+            
+            function goToChapter(chapterIndex) {
+                if (chapterIndex >= 0 && chapterIndex < currentStory.chapters.length) {
+                    currentChapterIndex = chapterIndex;
+                    loadChapter(currentChapterIndex);
+                }
+            }
+            
+            function goToPreviousChapter() {
+                if (currentChapterIndex > 0) {
+                    currentChapterIndex--;
+                    loadChapter(currentChapterIndex);
+                }
+            }
+            
+            function goToNextChapter() {
+                if (currentChapterIndex < currentStory.chapters.length - 1) {
+                    currentChapterIndex++;
+                    loadChapter(currentChapterIndex);
+                }
+            }
+            
+            function updateNavigationButtons() {
+                prevBtn.disabled = currentChapterIndex === 0;
+                nextBtn.disabled = currentChapterIndex === currentStory.chapters.length - 1;
+            }
+            
+            function updateActiveChapterButton(chapterIndex) {
+                document.querySelectorAll('.chapter-btn').forEach(btn => {
+                    btn.classList.remove('active');
+                });
+                
+                const activeBtn = document.querySelector(`.chapter-btn[data-chapter="${chapterIndex}"]`);
+                if (activeBtn) {
+                    activeBtn.classList.add('active');
+                }
+            }
+            
+            function showError(message) {
+                storyContent.innerHTML = `
+                    <div class="error">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        <h3>${message}</h3>
+                        <a href="index.html" class="btn">Go Back Home</a>
+                    </div>
+                `;
+            }
+        });
+    </script>
+</body>
+</html>
